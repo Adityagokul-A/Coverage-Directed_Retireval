@@ -147,13 +147,62 @@ In Colab, prefix the shell cell with `%%bash`. Substitute another saved score fi
 
 <!-- TODO: Responsible team member to add notebook path, dependencies, execution steps, configuration and output artifacts. -->
 
-## 3. Student model training
+## 3. Student model training (`student/`)
 
-<!-- TODO: Responsible team member to add notebook path, training commands, hyperparameters, splits and checkpoint location. -->
+| File | Purpose |
+|---|---|
+| `train_student_v1_2.ipynb` | Trains the Student and evaluates it on the held-out questions |
+| `student_model.py` | Student model code; the notebook writes this file to `IR_Project/code/` |
 
-## 4. Teacher and student inference
+**Input:** the training data in `IR_Project/data/<domain>/` on Google Drive (`split.json`, `round1.jsonl`, `e_r.npy`, `F.npy`, `hints.npy`, `hint_mask.npy`, `hint_lists.jsonl`, `positives.jsonl`, `corpus/`).
 
-<!-- TODO: Responsible team members to add notebook paths, input artifacts, fusion settings, execution steps and output rankings. -->
+**Run:** open the notebook in Colab with a GPU, keep the default flags, and run all cells.
+
+```python
+SCOPE = "pooled"          # all four domains
+BATCH = "single"
+ARCH = "transformer"
+HIDE_COVERED = False
+TOWARD_COVERED = False
+DIV_HINGE = True
+```
+
+If the project folder is not at `/content/drive/MyDrive/IR_Project`, set `IR_ROOT_OVERRIDE`.
+
+**Settings:** 3 slots, width 256, 2 Transformer layers, 4 heads, InfoNCE (τ = 0.05), slot-cosine hinge (margin 0.98, weight 1.0), AdamW (learning rate 3e-4, weight decay 0.01), batch size 32, up to 200 epochs, early stopping with patience 20, seed 0. Training is resumable.
+
+**Output:** `IR_Project/students/v1_2_pooled_single_transformer/`, containing `model.pt`, `config.json`, `train_log.jsonl` and `heldout_metrics.json`.
+
+## 4. Diagnostics (`diagnostics/`)
+
+| File | Purpose |
+|---|---|
+| `ceiling_brightpro.ipynb` | Checks whether the frozen encoder can reach the missing BRIGHT-Pro evidence, and how fusion weights affect recovery |
+| `build_dataset_v2.ipynb` | Builds the v2 training set with aspect targets |
+| `train_student_v2.ipynb` | Trains and evaluates the aspect-target Student (v2) |
+| `student_model_v2.py` | v2 Student model code; the notebook writes this file to `IR_Project/code/` |
+
+### 4.1 Encoder ceiling: `ceiling_brightpro.ipynb`
+
+**Input:** an encoded BRIGHT-Pro corpus on Drive. Set `ENCODING` to the one you have:
+- `"old_1024"`: `IR_Project/BRIGHT_Pro/<domain>/` (1,024-token encoding);
+- `"eval_4096"`: `IR_Project/benchmark/encodings/<domain>/` (4,096-token encoding).
+
+**Run:** open in Colab with a GPU, set `ENCODING`, and run all cells. `W1_LIST = [1.0, 3.0]` sets the fusion weights tested.
+
+**Output:** `IR_Project/ceiling/<ENCODING>/aspects.csv`, `systems.csv` and `ceiling.json`.
+
+### 4.2 Aspect-target Student: `build_dataset_v2.ipynb`, then `train_student_v2.ipynb`
+
+**Input:** the aspect package uploaded to Drive as `IR_Project/training_v2/<domain>/` (`questions.jsonl`, `round1.jsonl`, `e_r.npy`, `F.npy`, `corpus/`).
+
+**Run:**
+1. Run `build_dataset_v2.ipynb` with `INCLUDE_EXTRAS = False` (the default). It writes `IR_Project/data_v2/<domain>/`: 250 questions per domain (225 train, 25 held-out), with aspect vectors `aspect_dvecs.npy`, `aspect_qvecs.npy`, `aspect_mask.npy` and `aspect_weight.npy`.
+2. Run `train_student_v2.ipynb` with the default flags (`SCOPE = "pooled"`, `BATCH = "single"`, `ARCH = "transformer"`). It uses the same settings as v1.2, except for 4 slots and aspect passages as training targets.
+
+If the project folder is not at `/content/drive/MyDrive/IR_Project`, set `IR_ROOT_OVERRIDE` in both notebooks.
+
+**Output:** `IR_Project/students/v2_pooled_single_transformer/`, containing `model.pt`, `config.json`, `train_log.jsonl`, `heldout_metrics.json` and `heldout_table.txt`.
 
 ## 5. Final comparative evaluation
 
