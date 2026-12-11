@@ -206,7 +206,92 @@ If the project folder is not at `/content/drive/MyDrive/IR_Project`, set `IR_ROO
 
 ## 5. Final comparative evaluation
 
-<!-- TODO: Responsible team member to add evaluation notebook path, dependencies, commands, metrics and output files for BRIGHT and BRIGHT-Pro. -->
+This experiment compares First Search (B4), Teacher, and Student across Biology, Economics, Psychology, and Robotics on BRIGHT and BRIGHT-Pro.
+
+### Setup
+
+Open `eval_benchmarks_student.ipynb` in Google Colab, select a T4 GPU, run the dependency installation cell, and mount Google Drive. Ensure the project directory contains the trained student checkpoint, `config.json`, and `code/student_model.py`. 
+
+### Directory Structure
+
+Organize the required files and artifacts in Google Drive as follows:
+
+```text
+IR_Project/
+├── code/
+│   └── student_model.py
+├── students/
+│   ├── w1_frozen.json
+│   └── v1_2_pooled_single_transformer/
+│       ├── config.json
+│       └── model.pt
+└── benchmark/
+    ├── encodings/
+    │   └── <domain>/
+    │       ├── chunk_*.npy
+    │       └── doc_ids.json
+    ├── bright/
+    │   └── <domain>/
+    ├── brightpro/
+    │   └── <domain>/
+    └── results/
+        ├── bright.json
+        └── brightpro.json
+```
+
+Replace `<domain>` with `biology`, `economics`, `psychology`, or `robotics`.
+
+Set `IR_ROOT_OVERRIDE` to the project directory in Google Drive. Corpus embeddings and benchmark retrieval artifacts can be generated using the notebook if they are not already available. The `results/` directory contains the generated evaluation outputs.
+
+
+### Configuration
+
+Set the following parameters in the notebook:
+
+```python
+STAGES = ["teacher", "systems", "metrics"]
+DOMAINS = ["biology", "economics", "psychology", "robotics"]
+BENCHMARKS = ["bright", "brightpro"]
+STUDENT_RUNS = ["v1_2_pooled_single_transformer"]
+
+IR_ROOT_OVERRIDE = "/content/drive/MyDrive/IR_Project"
+MAX_SEQ, DIM = 1024, 1024
+DEPTH, C_COVER, K0, K_HINTS = 100, 8, 60, 3
+
+FUSED_SYSTEMS = ["teacher"] + list(STUDENT_RUNS)
+ALL_SYSTEMS = ["first_search", "teacher"] + list(STUDENT_RUNS)
+```
+
+### Running the Evaluation
+
+Run all notebook cells in order. The notebook generates teacher gap queries, performs teacher and student retrieval, fuses rankings using weighted RRF, and computes evaluation metrics.
+
+If corpus embeddings and first-search artifacts are unavailable, use:
+
+```python
+STAGES = ["encode", "first_search", "teacher", "systems", "metrics"]
+```
+
+If embeddings exist but first-search artifacts are missing, omit `encode`. To recompute metrics from saved rankings without repeating inference, use `STAGES = ["metrics"]` (CPU supported).
+
+### Metrics
+
+- **BRIGHT:** nDCG@10 and Recall@25/50/100.
+- **BRIGHT-Pro:** Weighted Aspect Recall@25/50/100, alpha-nDCG@25 (alpha = 0.5), and Missing-Aspect Recovery@25/50/100.
+- **Comparative metrics:** Teacher gain retention and computational cost per query.
+
+### Outputs
+
+Individual rankings and costs are saved under `benchmark/<benchmark>/<domain>/`. Consolidated results are saved in:
+
+```text
+benchmark/results/
+  bright.json
+  brightpro.json
+```
+
+These files contain aggregate metrics, per-query scores, retention values, and computational costs. Back up existing results before evaluating individual domains, since the metrics stage overwrites the consolidated files.
+
 
 ## Retrieval reproducibility notes
 
