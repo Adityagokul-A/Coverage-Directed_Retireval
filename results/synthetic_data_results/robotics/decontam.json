@@ -1,0 +1,21 @@
+{
+ "source": "queries/candidates_robotics.jsonl",
+ "threshold": 0.85,
+ "n_candidates": 1000,
+ "n_kept": 999,
+ "n_removed": 1,
+ "removed": [
+  {
+   "id": "robotics-5710",
+   "cos": 0.9121807813644409,
+   "matched": "bright:robotics"
+  }
+ ],
+ "max_cos_percentiles": {
+  "50": 0.5400937795639038,
+  "90": 0.647284746170044,
+  "99": 0.7569502592086792,
+  "100": 0.9121807813644409
+ },
+ "comparison_set_size": 1147
+}

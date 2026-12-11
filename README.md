@@ -143,9 +143,34 @@ python /content/Bright-Pro/retrieval/evaluation/weighted_aspect_recall.py --task
 
 In Colab, prefix the shell cell with `%%bash`. Substitute another saved score filename to evaluate other baselines. The JSON runs map query IDs to document IDs and retrieval scores.
 
-## 2. Synthetic training data generation
+## 2. Synthetic training data generation (`synthetic_data/`)
 
-<!-- TODO: Responsible team member to add notebook path, dependencies, execution steps, configuration and output artifacts. -->
+| File | Purpose |
+|---|---|
+| `synthetic_data_generation.ipynb` | Builds the Student's training data: decontamination, split, Qwen3-4B rewrites, first search, Teacher gap queries, hint embeddings, positives |
+| `requirements.txt` | Pinned package versions |
+| `raw/candidates_<domain>.jsonl` | Raw ReasonEmbed candidate pools (1,000 rows per domain: `id`, `query`, `reasoning_query`, `pos_hashes`) |
+
+Results (data cards with counts, settings and versions; `split.json`, `decontam.json`, `hint_stats.json`; the raw Teacher outputs `teacher_v4_raw.jsonl`) are in `results/synthetic_data/`.
+
+**Input:** `raw/candidates_<domain>.jsonl`, copied to `IR_Project/synthetic/queries/` on Google Drive (the path the notebook reads). The BRIGHT and BRIGHT-Pro corpora and labels are loaded from Hugging Face. Corpus encodings come from §1 (Biology is copied from the baseline encoding; the other three domains are encoded in the notebook with the same settings).
+
+**Run:** open the notebook in Colab with a T4 GPU, run the first cell (it pins the versions) and restart the runtime, then run the cells in order. Most cells loop over all four domains. The notebook is a log of one run, so the encoding cells are per domain, and the cells that compare our domain-tuned Teacher prompt against spec prompt v4 (the "gate") are optional. Every generation loop appends to a `.jsonl` file and skips finished ids, so after a disconnect rerun the same cell. The Teacher cells set `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` and use batch size 2; larger batches run out of memory on a T4.
+
+**Settings:**
+- Decontamination: drop candidates with cosine ≥ 0.85 to any of 1,147 benchmark questions (BRIGHT, four domains, plus all BRIGHT-Pro).
+- Split: first 250 kept candidates per domain; 25 held out with `np.random.default_rng(0).choice(250, 25, replace=False)`, the rest train.
+- Rewrite: Qwen3-4B, thinking off, greedy, prompt `rewrite_v1`, `max_new_tokens` 800, batch 16.
+- First search: Qwen3-Embedding-0.6B (fp16, max length 1,024, normalized), FAISS `IndexFlatIP`, top 100, covered set = top 8.
+- Teacher: Qwen3-4B, thinking off, greedy, spec prompt v4 verbatim, `max_new_tokens` 400, 300-word excerpts of the 8 covered documents, input = the rewrite. Parsing: split lines, drop blanks and `NONE`, keep the first 3.
+- Positives: ReasonEmbed `pos` texts matched to corpus ids by MD5 of lowercased, whitespace-collapsed text; BRIGHT-Pro and BRIGHT gold ids (`gold_ids`, `gold_ids_long`) of the four domains are removed.
+
+**Output:** `IR_Project/data/<domain>/` on Google Drive ([shared folder](https://drive.google.com/drive/folders/1us15bWj6VdEnVdR4Un7_RcRY9oCngF9o?usp=sharing)): `candidates.jsonl`, `decontam.json`, `split.json`, `corpus/`, `rewrites_raw.jsonl`, `round1.jsonl`, `e_r.npy`, `F.npy`, `teacher.jsonl`, `hints.npy`, `hint_mask.npy`, `hint_lists.jsonl`, `hint_stats.json`, `positives.jsonl`, `card.json`.
+
+**Notes:**
+- 86 of the 1,000 questions have no hints (`hint_mask` all False); the Student's loss must mask them.
+- Training rewrites are Qwen3-4B's (about 400 words); at test time the benchmark's GPT-4 rewrites (about 499 words) are used.
+- Synthetic and held-out numbers are for development only, never reported as results.
 
 ## 3. Student model training (`student/`)
 

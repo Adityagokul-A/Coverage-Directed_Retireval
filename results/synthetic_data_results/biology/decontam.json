@@ -1,0 +1,15 @@
+{
+ "source": "queries/candidates_biology.jsonl",
+ "threshold": 0.85,
+ "n_candidates": 1000,
+ "n_kept": 1000,
+ "n_removed": 0,
+ "removed": [],
+ "max_cos_percentiles": {
+  "50": 0.3980640470981598,
+  "90": 0.5095630288124084,
+  "99": 0.6123543381690979,
+  "100": 0.6803821921348572
+ },
+ "comparison_set_size": 1147
+}

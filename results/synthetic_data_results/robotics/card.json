@@ -1,0 +1,144 @@
+{
+ "domain": "robotics",
+ "source": {
+  "dataset": "hanhainebula/reason-embed-data",
+  "config": "v0928",
+  "candidate_file": "candidates.jsonl",
+  "earlier_candidate_sampling": "see synthetic/ stats file"
+ },
+ "counts": {
+  "candidates_kept": 999,
+  "candidates_removed": 1,
+  "pool": 250,
+  "train": 225,
+  "heldout": 25
+ },
+ "decontamination": {
+  "source": "queries/candidates_robotics.jsonl",
+  "threshold": 0.85,
+  "n_candidates": 1000,
+  "n_kept": 999,
+  "n_removed": 1,
+  "removed": [
+   {
+    "id": "robotics-5710",
+    "cos": 0.9121807813644409,
+    "matched": "bright:robotics"
+   }
+  ],
+  "max_cos_percentiles": {
+   "50": 0.5400937795639038,
+   "90": 0.647284746170044,
+   "99": 0.7569502592086792,
+   "100": 0.9121807813644409
+  },
+  "comparison_set_size": 1147
+ },
+ "split": {
+  "seed": 0,
+  "method": "numpy.random.default_rng(seed).choice(250, 25, replace=False), sorted; pool = first 250 kept candidates in file order"
+ },
+ "encoder": {
+  "model": "Qwen/Qwen3-Embedding-0.6B",
+  "dtype": "float16",
+  "attn": "sdpa",
+  "padding_side": "left",
+  "max_seq_length": 1024,
+  "normalized": true,
+  "docs": "encode_document",
+  "queries": "encode_query",
+  "index": "faiss IndexFlatIP"
+ },
+ "versions": {
+  "python": "3.13.16 (3.13.18 on one CPU runtime)",
+  "torch": "2.14.1+cu130",
+  "transformers": "4.57.6",
+  "sentence-transformers": "5.7.0",
+  "huggingface_hub": "0.36.2",
+  "faiss": "1.16.0 / 1.16.1",
+  "numpy": "2.4.6"
+ },
+ "rewrite": {
+  "model": "Qwen/Qwen3-4B",
+  "prompt_version": "rewrite_v1",
+  "thinking": false,
+  "decoding": "greedy",
+  "max_new_tokens": 800,
+  "mean_words": 398.2
+ },
+ "round1": {
+  "query_text": "Qwen3-4B rewrite",
+  "depth": 100,
+  "covered_size_c": 8,
+  "covered_selection": "plain top-c, no folder cap"
+ },
+ "teacher": {
+  "model": "Qwen/Qwen3-4B",
+  "prompt_version": "v4 (spec verbatim)",
+  "thinking": false,
+  "decoding": "greedy",
+  "max_new_tokens": 400,
+  "excerpt_words": 300,
+  "max_hints": 3,
+  "parsing": "split lines, drop blank/NONE, keep first 3",
+  "gate_decision": "spec v4 used for the full run (approved by project lead); domain-tuned variant lost on all four domains"
+ },
+ "hints": {
+  "questions": 250,
+  "zero_hint_questions": 26,
+  "mean_hints": 2.688,
+  "total_hints": 672,
+  "zero_hint_all_NONE": true
+ },
+ "teacher_gate": {
+  "n_questions": 50,
+  "pre_registered_rules": "new>=0.40 and cov<=0.13; dependence<=0.60; ours must beat v4 by >5 pts new-doc share",
+  "metrics_order": "(new@10, cov@10, zero-hint share, dependence overlap)",
+  "v4": [
+   0.431,
+   0.198,
+   0.18,
+   0.403
+  ],
+  "ours_domain_tuned": [
+   0.318,
+   0.254,
+   0.0,
+   0.433
+  ],
+  "pooled_v4": [
+   0.414,
+   0.196,
+   0.115,
+   0.418
+  ],
+  "pooled_ours": [
+   0.317,
+   0.267,
+   0.0,
+   0.46
+  ]
+ },
+ "positives": {
+  "n_pos_raw": 2208,
+  "n_pos_matched": 2208,
+  "n_pos_doc_ids_after_gold_removal": 2287,
+  "questions_with_positive": 243,
+  "gold_exclusion": "BRIGHT-Pro gold_ids + BRIGHT gold_ids and gold_ids_long, four domains"
+ },
+ "post_hoc_checks": {
+  "new10": 0.446,
+  "cov10": 0.181,
+  "pos_in_first_top100": 0.65,
+  "pos_missing": 800,
+  "pos_recovered_by_hints": 174,
+  "pos_recovered_by_deeper_search": 393,
+  "pos_recall100": {
+   "first": 0.671,
+   "rrf_w1_1": 0.59,
+   "rrf_w1_2": 0.645
+  },
+  "questions_with_pos": 243,
+  "note": "positives belong to the question, so these favour the first-search query; they do not measure aspect recovery"
+ }
+}
